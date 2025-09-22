@@ -77,7 +77,8 @@ export enum VadEvents {
   // VAD 處理事件
   PROCESS = 'vadProcess',
   SPEECH_START = 'speechStart',
-  SPEECH_END = 'speechEnd'
+  SPEECH_END = 'speechEnd',
+  STATUS_CHANGE = 'vadStatusChange'
 }
 
 /**
@@ -92,7 +93,8 @@ export enum WakewordEvents {
 
   // 喚醒詞檢測事件
   PROCESS = 'wakewordProcess',
-  WAKEWORD_DETECTED = 'wakewordDetected'
+  WAKEWORD_DETECTED = 'wakewordDetected',
+  STATUS_CHANGE = 'wakewordStatusChange'
 }
 
 /**
@@ -114,7 +116,10 @@ export enum WhisperEvents {
   STREAM_CHUNK_START = 'streamChunkStart',
   STREAM_PARTIAL = 'streamPartial',
   STREAM_CHUNK_END = 'streamChunkEnd',
-  STREAM_FINALIZE = 'streamFinalize'
+  STREAM_FINALIZE = 'streamFinalize',
+
+  // 服務狀態事件
+  STATUS_CHANGE = 'whisperStatusChange'
 }
 
 /**

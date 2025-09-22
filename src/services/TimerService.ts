@@ -5,7 +5,7 @@
  * 支援多個計時器的並行管理和事件通知
  */
 
-import { EventEmitter } from '../core/EventEmitter';
+import { BusEnabledEventEmitter } from '../core/BusEnabledEventEmitter';
 import { Timer, type TimerState } from './timer';
 import { TimerEvents } from '../types/events';
 
@@ -48,11 +48,15 @@ interface TimerConfig {
  * timerService.reset('speech-timeout', 10000);
  * ```
  */
-export class TimerService extends EventEmitter<any> {
+export class TimerService extends BusEnabledEventEmitter<any> {
   private timers: Map<string, TimerConfig> = new Map();
-  
+
   constructor() {
-    super();
+    super({
+      serviceName: 'timer',
+      enabled: true,
+      forward: true
+    });
     // 發射 ready 事件
     setTimeout(() => {
       this.emit(TimerEvents.READY, { timestamp: Date.now() });

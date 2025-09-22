@@ -5,7 +5,7 @@
  * 支援多個喚醒詞模型的並行檢測
  */
 
-import { EventEmitter } from '../core/EventEmitter';
+import { BusEnabledEventEmitter } from '../core/BusEnabledEventEmitter';
 import { AudioChunker } from '../utils/AudioChunker';
 import { AudioRingBuffer } from '../utils/AudioRingBuffer';
 import { ConfigManager } from '../utils/config-manager';
@@ -58,13 +58,13 @@ export interface WakewordServiceOptions {
  * state = result.state;
  * ```
  */
-export class WakewordService extends EventEmitter<any> {
+export class WakewordService extends BusEnabledEventEmitter<any> {
   private sessions: Map<string, WakewordResources> = new Map();
   private chunkers: Map<string, AudioChunker> = new Map();
   private config = ConfigManager.getInstance();
   private options: WakewordServiceOptions;
   private customModels: Map<string, string> = new Map(); // name -> modelUrl
-  
+
   // 統計資料（每個喚醒詞分別統計）
   private stats = {
     chunksProcessed: new Map<string, number>(),
@@ -76,9 +76,16 @@ export class WakewordService extends EventEmitter<any> {
   // 冷卻期管理（每個喚醒詞獨立）
   private cooldownTimers: Map<string, number> = new Map();
   private cooldownDuration = 1000; // 預設 1 秒冷卻期
+
+  // 暫停狀態管理
+  private isPaused = false;
   
   constructor(options?: WakewordServiceOptions) {
-    super();
+    super({
+      serviceName: 'wakeword',
+      enabled: true,
+      forward: true
+    });
     this.options = options || {};
   }
   
@@ -141,11 +148,20 @@ export class WakewordService extends EventEmitter<any> {
     audio: Float32Array,
     params: WakewordParams & { wakeword: string }
   ): Promise<WakewordResult> {
+    // 如果服務暫停，返回未檢測到的結果
+    if (this.isPaused) {
+      return {
+        triggered: false,
+        score: 0,
+        state: state
+      };
+    }
+
     const resources = this.sessions.get(params.wakeword);
     if (!resources) {
       throw new Error(`Wake word model not loaded: ${params.wakeword}`);
     }
-    
+
     const startTime = performance.now();
     
     try {
@@ -527,6 +543,35 @@ export class WakewordService extends EventEmitter<any> {
     }
   }
   
+  /**
+   * 暫停喚醒詞檢測
+   */
+  pause(): void {
+    this.isPaused = true;
+    this.emit(WakewordEvents.STATUS_CHANGE, {
+      status: 'paused',
+      timestamp: Date.now()
+    });
+  }
+
+  /**
+   * 恢復喚醒詞檢測
+   */
+  resume(): void {
+    this.isPaused = false;
+    this.emit(WakewordEvents.STATUS_CHANGE, {
+      status: 'resumed',
+      timestamp: Date.now()
+    });
+  }
+
+  /**
+   * 獲取當前暫停狀態
+   */
+  isPausedStatus(): boolean {
+    return this.isPaused;
+  }
+
   /**
    * 清理資源
    */

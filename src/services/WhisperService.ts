@@ -5,7 +5,7 @@
  * 使用 transformers.js 和 Whisper 模型進行高精度語音識別
  */
 
-import { EventEmitter } from '../core/EventEmitter';
+import { BusEnabledEventEmitter } from '../core/BusEnabledEventEmitter';
 import { AudioChunker } from '../utils/AudioChunker';
 import { AudioRingBuffer } from '../utils/AudioRingBuffer';
 import { ConfigManager } from '../utils/config-manager';
@@ -62,13 +62,13 @@ export interface WhisperServiceOptions {
  * console.log(result.text);
  * ```
  */
-export class WhisperService extends EventEmitter<any> {
+export class WhisperService extends BusEnabledEventEmitter<any> {
   private pipeline: any = null;
   private modelId: string = '';
   private config = ConfigManager.getInstance();
   private options: WhisperServiceOptions;
   private chunker: AudioChunker | null = null;
-  
+
   // 統計資料
   private stats = {
     totalTranscriptions: 0,
@@ -77,9 +77,16 @@ export class WhisperService extends EventEmitter<any> {
     charactersTranscribed: 0,
     lastStatsEmit: Date.now()
   };
+
+  // 暫停狀態管理
+  private isPaused = false;
   
   constructor(options?: WhisperServiceOptions) {
-    super();
+    super({
+      serviceName: 'whisper',
+      enabled: true,
+      forward: true
+    });
     this.options = options || {};
     this.setupStreamEventListeners();
   }
@@ -166,6 +173,14 @@ export class WhisperService extends EventEmitter<any> {
     audio: Float32Array,
     options?: WhisperOptions
   ): Promise<WhisperResult> {
+    // 如果服務暫停，返回空結果
+    if (this.isPaused) {
+      return {
+        text: '',
+        segments: []
+      };
+    }
+
     if (!this.pipeline) {
       throw new Error('Whisper service not initialized. Call initialize() first.');
     }
@@ -466,6 +481,35 @@ export class WhisperService extends EventEmitter<any> {
     };
   }
   
+  /**
+   * 暫停 Whisper 轉錄
+   */
+  pause(): void {
+    this.isPaused = true;
+    this.emit(WhisperEvents.STATUS_CHANGE, {
+      status: 'paused',
+      timestamp: Date.now()
+    });
+  }
+
+  /**
+   * 恢復 Whisper 轉錄
+   */
+  resume(): void {
+    this.isPaused = false;
+    this.emit(WhisperEvents.STATUS_CHANGE, {
+      status: 'resumed',
+      timestamp: Date.now()
+    });
+  }
+
+  /**
+   * 獲取當前暫停狀態
+   */
+  isPausedStatus(): boolean {
+    return this.isPaused;
+  }
+
   /**
    * 清理資源
    */

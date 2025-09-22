@@ -24,7 +24,10 @@ await waitForOrt();
 console.log('[Script] ONNX Runtime 已準備就緒，載入 WebASRCore...');
 
 // 導入 WebASRCore - 使用動態 import 因為我們在 script module 中
-const WebASRCore = await import('/dist/web-asr-core.bundle.js');
+// 注意：bundle.js 是 IIFE 格式，會設置全域變數 WebASRCore
+await import('/dist/web-asr-core.bundle.js');
+// 使用全域變數
+const WebASRCore = window.WebASRCore;
 
 // Whisper 模型狀態管理
 const whisperState = {
@@ -2783,8 +2786,8 @@ let interimTranscript = '';
 // 初始化 Speech API 服務
 async function initSpeechService() {
     try {
-        const { SpeechService } = WebASRCore;
-        speechService = new SpeechService();
+        // SpeechService 是直接從 WebASRCore 匯出的
+        speechService = new WebASRCore.SpeechService();
         
         // SpeechService 的 constructor 會自動調用 initialize()
         // 只需等待初始化完成

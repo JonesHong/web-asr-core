@@ -7,7 +7,7 @@
  * @module SpeechService
  */
 
-import { EventEmitter } from '../core/EventEmitter';
+import { BusEnabledEventEmitter } from '../core/BusEnabledEventEmitter';
 import { ConfigManager } from '../utils/config-manager';
 import { SpeechEvents } from '../types/events';
 import {
@@ -69,7 +69,7 @@ import type {
  * });
  * ```
  */
-export class SpeechService extends EventEmitter<any> {
+export class SpeechService extends BusEnabledEventEmitter<any> {
     private config: ConfigManager;
     
     // TTS 資源和狀態
@@ -145,53 +145,63 @@ export class SpeechService extends EventEmitter<any> {
      * 設定 STT 事件處理器
      */
     private setupSTTEventHandlers(): void {
-        if (!this.sttResources?.recognition) return;
-        
+        if (!this.sttResources?.recognition) {
+            console.error('[SpeechService] No STT resources or recognition instance');
+            return;
+        }
+
         const recognition = this.sttResources.recognition;
-        
+
         // 開始事件
         recognition.onstart = () => {
             this.emit(SpeechEvents.STT_AUDIOSTART, { timestamp: Date.now() });
         };
-        
+
         // 語音開始
         recognition.onspeechstart = () => {
             this.emit(SpeechEvents.STT_SPEECHSTART, { timestamp: Date.now() });
         };
-        
+
         // 語音結束
         recognition.onspeechend = () => {
             this.emit(SpeechEvents.STT_SPEECHEND, { timestamp: Date.now() });
         };
-        
+
         // 音訊結束
         recognition.onaudioend = () => {
             this.emit(SpeechEvents.STT_AUDIOEND, { timestamp: Date.now() });
         };
-        
+
         // 識別結果
         recognition.onresult = (event: any) => {
             const result = processRecognitionResult(this.sttState, event);
             this.sttState = result.state;
-            
-            this.emit(SpeechEvents.STT_RESULT, {
+
+            const resultData = {
                 transcript: result.transcript,
                 isFinal: result.isFinal,
                 confidence: result.confidence,
                 alternatives: result.alternatives,
                 timestamp: Date.now()
-            });
+            };
+
+            this.emit(SpeechEvents.STT_RESULT, resultData);
         };
-        
+
         // 無匹配
         recognition.onnomatch = () => {
             this.emit(SpeechEvents.STT_NOMATCH, { timestamp: Date.now() });
         };
-        
+
         // 錯誤處理
         recognition.onerror = (event: any) => {
+            // 忽略 no-speech 錯誤（這是正常的閒置狀態）
+            if (event.error === 'no-speech') {
+                return;
+            }
+
             this.sttState = processRecognitionError(this.sttState, event);
-            
+
             this.emit(SpeechEvents.ERROR, {
                 type: 'stt',
                 error: this.sttState.error || event.error,

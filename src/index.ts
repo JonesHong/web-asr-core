@@ -146,6 +146,41 @@ export {
   defaultConfig,
 } from './utils/config-manager';
 
+// ===== SmartAssistant 智慧語音助手 =====
+export {
+  SmartAssistant,
+  AssistantStateManager,
+  createAssistant,
+  createChineseAssistant,
+  createEnglishAssistant,
+  // 類型
+  type AssistantOptions,
+  type CommandProcessor,
+  type CommandContext,
+  type CommandResponse,
+  type ErrorHandler,
+  type AssistantError,
+  type ServiceStatus,
+  type AssistantStatistics,
+  type TranscriptData,
+  type WakewordData,
+  type CommandData,
+  type ResponseData,
+  type LogData,
+  type StateChangeData,
+  type TTSSettings,
+  type STTSettings,
+  type TimerSettings,
+  // 枚舉
+  AssistantState,
+  AssistantEvents,
+  // 常量
+  DEFAULT_ASSISTANT_CONFIG,
+  ERROR_CODES,
+  ERROR_SOLUTIONS,
+  DEFAULT_RESPONSES
+} from './assistant';
+
 // 匯出系統診斷工具
 export {
   SystemDiagnostics,

@@ -9,7 +9,6 @@
 
 // 從 npm 安裝的套件導入 (v0.8.0 統一版本)
 import * as WebASRCore from 'web-asr-core';
-
 // v0.8.0 統一版本已包含所有依賴
 const { ort, transformers } = WebASRCore;
 
@@ -898,41 +897,6 @@ function initWhisperUI() {
     });
 }
 
-// 音訊健康檢查函數
-function audioHealthCheck() {
-    const testLength = 1280; // 80ms at 16kHz
-    const testChunk = new Float32Array(testLength);
-    const frequency = 1000; // 1kHz
-    const amplitude = 0.2;
-    
-    for (let i = 0; i < testLength; i++) {
-        testChunk[i] = amplitude * Math.sin(2 * Math.PI * frequency * i / 16000);
-    }
-    
-    let sum = 0;
-    let maxAbs = 0;
-    for (let i = 0; i < testChunk.length; i++) {
-        sum += testChunk[i] * testChunk[i];
-        maxAbs = Math.max(maxAbs, Math.abs(testChunk[i]));
-    }
-    
-    const rms = Math.sqrt(sum / testChunk.length);
-    const dbfs = 20 * Math.log10(rms);
-    const expectedDbfs = 20 * Math.log10(amplitude / Math.sqrt(2));
-    
-    console.log('=== 音訊健康檢查 ===');
-    console.log(`測試訊號: 1kHz, 振幅=${amplitude}`);
-    console.log(`實測 dBFS: ${dbfs.toFixed(1)}`);
-    console.log(`預期 dBFS: ${expectedDbfs.toFixed(1)}`);
-    console.log(`差異: ${(dbfs - expectedDbfs).toFixed(1)} dB`);
-    
-    if (Math.abs(dbfs - expectedDbfs) > 1) {
-        console.error('⚠️ 檢測到音訊鏈路縮放問題！');
-    }
-    
-    return testChunk;
-}
-
 // 初始化按鈕事件
 document.getElementById('initBtn').addEventListener('click', async () => {
     const btn = document.getElementById('initBtn');
@@ -1314,53 +1278,6 @@ document.getElementById('vadStopBtn').addEventListener('click', () => {
 // 儲存自訂模型資訊
 let customWakewordModel = null;
 
-// 初始化 WakewordService 事件監聽器
-async function initializeWakewordService() {
-    // WakewordService 應該已在 initServices 中創建
-    if (!wakewordService) {
-        log('wakewordLog', '❌ WakewordService 未初始化，請先調用 initServices', 'error');
-        return;
-    }
-
-    // 避免重複初始化事件監聽器
-    if (wakewordService.listenerCount('wakewordDetected') > 0) {
-        return; // 事件監聽器已設置
-    }
-
-    try {
-
-        // 設置喚醒詞事件監聽器
-        wakewordService.on('wakewordDetected', ({ word, score }) => {
-            const detectionSound = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBTGS2OzMeSsFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSCBzvLZiTcIGlyx9u2QQAoUXrTp66hVFApGn+DyvmwhBQ==');
-            detectionSound.play();
-            log('wakewordLog', `🎯 喚醒詞檢測到: ${word} (分數: ${score.toFixed(3)})`, 'success');
-            updateStatus('wakewordStatus', `檢測到 "${word}"！分數: ${score.toFixed(3)}`, 'success');
-        });
-        
-        wakewordService.on('process', ({ word, maxScore }) => {
-            // 可選：顯示即時分數
-            if (maxScore > 0.3) {
-                console.log(`[Wakeword] ${word}: ${maxScore.toFixed(3)}`);
-            }
-        });
-        
-        wakewordService.on('error', ({ error, context }) => {
-            log('wakewordLog', `❌ 錯誤 [${context}]: ${error.message}`, 'error');
-            
-            // 嘗試從錯誤訊息中分析並自動修正
-            if (error.message.includes('Invalid rank for input')) {
-                handleCustomModelDimensionError(error.message);
-            }
-        });
-        
-        log('wakewordLog', 'WakewordService 初始化成功', 'success');
-        return wakewordService;
-    } catch (error) {
-        console.error('初始化 WakewordService 失敗:', error);
-        log('wakewordLog', `❌ 初始化失敗: ${error.message}`, 'error');
-        throw error;
-    }
-}
 
 // 處理自訂模型維度錯誤
 function handleCustomModelDimensionError(errorMessage) {
@@ -1421,7 +1338,6 @@ document.getElementById('customWakewordInput').addEventListener('change', async 
             document.getElementById('wakewordStartBtn').disabled = false;
         } else {
             // 如果服務尚未初始化，先初始化服務
-            await initializeWakewordService();
             await preloadCustomWakewordModel();
             // 啟用開始按鈕
             document.getElementById('wakewordStartBtn').disabled = false;
@@ -1582,18 +1498,10 @@ document.getElementById('wakewordSelect').addEventListener('change', async (e) =
     
     // 如果是自訂模型，確保服務已初始化
     if (wakewordId === 'custom') {
-        if (!wakewordService) {
-            await initializeWakewordService();
-        }
         if (customWakewordModel) {
             await preloadCustomWakewordModel();
         }
         return;
-    }
-    
-    // 確保服務已初始化
-    if (!wakewordService) {
-        await initializeWakewordService();
     }
     
     // 重新初始化喚醒詞服務（如果需要）
@@ -1862,9 +1770,6 @@ function initTabSystem() {
 
 // 初始化分頁系統
 initTabSystem();
-
-// Timer 相關變數 (暫時定義以避免錯誤)
-let timerStates = {};
 
 // Whisper 模型資訊更新函數 (placeholder)
 function updateWhisperModelInfo() {

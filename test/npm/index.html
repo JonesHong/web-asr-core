@@ -999,11 +999,19 @@
             </div>
         </div>
     </div>
-
+    <script>
+        if(location.pathname !=="/"){
+            warn_content=`Uncaught TypeError: Failed to resolve module specifier "web-asr-core". Relative references must start with either "/", "./", or "../".`
+            step = "1. cd ./test/npm \n"+
+            "2. npm install \n"+
+            "3. npm run dev \n"+
+            "4. 使用瀏覽器開啟 http://localhost:<PORT>/"
+            console.warn("請使用本地開發伺服器執行此範例，不能直接開啟 index.html 檔案。","如果出現以下錯誤訊息\n", warn_content, "\n請依照以下步驟操作：\n", step);
+        }
+    </script>
     <!-- NPM 版本：使用 ES 模組導入 -->
     <!-- 需要先執行 npm install web-asr-core -->
     <!-- 使用 Vite 開發伺服器：npm run dev -->
-
     <!-- 主程式 - 使用 ES 模組 -->
     <script type="module" src="script.js"></script>
 </body>

@@ -446,29 +446,41 @@ export function startRecognition(
     state: STTState,
     params: STTParams = {}
 ): STTState {
+    console.log('[speech.ts] startRecognition called with params:', params);
+
     if (!resources.isSupported || !resources.recognition) {
+        console.error('[speech.ts] STT not supported or no recognition instance');
         return {
             ...state,
             error: 'STT not supported'
         };
     }
-    
+
     const {
         language = 'zh-TW',
         continuous = false,
         interimResults = true,
         maxAlternatives = 1
     } = params;
-    
+
+    console.log('[speech.ts] Configuring recognition:', {
+        language,
+        continuous,
+        interimResults,
+        maxAlternatives
+    });
+
     // 設定識別參數
     resources.recognition.lang = language;
     resources.recognition.continuous = continuous;
     resources.recognition.interimResults = interimResults;
     resources.recognition.maxAlternatives = maxAlternatives;
-    
+
     // 開始識別
     try {
+        console.log('[speech.ts] Calling recognition.start()...');
         resources.recognition.start();
+        console.log('[speech.ts] recognition.start() called successfully');
         
         return {
             ...state,

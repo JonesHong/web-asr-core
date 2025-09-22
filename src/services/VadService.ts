@@ -5,7 +5,7 @@
  * 包裝無狀態的 VAD 處理函數並提供事件發射功能
  */
 
-import { EventEmitter } from '../core/EventEmitter';
+import { BusEnabledEventEmitter } from '../core/BusEnabledEventEmitter';
 import { AudioChunker } from '../utils/AudioChunker';
 import { AudioRingBuffer } from '../utils/AudioRingBuffer';
 import { ConfigManager } from '../utils/config-manager';
@@ -59,13 +59,13 @@ export interface VadServiceOptions {
  * state = result.state;
  * ```
  */
-export class VadService extends EventEmitter<any> {
+export class VadService extends BusEnabledEventEmitter<any> {
   private session: InferenceSession | null = null;
   private chunker: AudioChunker | null = null;
   private lastSpeechStart: number | null = null;
   private config = ConfigManager.getInstance();
   private options: VadServiceOptions;
-  
+
   // 統計資料
   private stats = {
     chunksProcessed: 0,
@@ -74,9 +74,16 @@ export class VadService extends EventEmitter<any> {
     silenceDuration: 0,
     lastStatsEmit: Date.now()
   };
-  
+
+  // 暫停狀態管理
+  private isPaused = false;
+
   constructor(options?: VadServiceOptions) {
-    super();
+    super({
+      serviceName: 'vad',
+      enabled: true,
+      forward: true
+    });
     this.options = options || {};
   }
   
@@ -120,14 +127,23 @@ export class VadService extends EventEmitter<any> {
    * @returns VAD 結果
    */
   async process(
-    state: VadState, 
-    audio: Float32Array, 
+    state: VadState,
+    audio: Float32Array,
     params: VadParams
   ): Promise<VadResult> {
+    // 如果服務暫停，返回未檢測到語音的結果
+    if (this.isPaused) {
+      return {
+        detected: false,
+        score: 0,
+        state: state
+      };
+    }
+
     if (!this.session) {
       throw new Error('VAD service not initialized. Call initialize() first.');
     }
-    
+
     const startTime = performance.now();
     
     try {
@@ -287,6 +303,35 @@ export class VadService extends EventEmitter<any> {
     };
   }
   
+  /**
+   * 暫停 VAD 檢測
+   */
+  pause(): void {
+    this.isPaused = true;
+    this.emit(VadEvents.STATUS_CHANGE, {
+      status: 'paused',
+      timestamp: Date.now()
+    });
+  }
+
+  /**
+   * 恢復 VAD 檢測
+   */
+  resume(): void {
+    this.isPaused = false;
+    this.emit(VadEvents.STATUS_CHANGE, {
+      status: 'resumed',
+      timestamp: Date.now()
+    });
+  }
+
+  /**
+   * 獲取當前暫停狀態
+   */
+  isPausedStatus(): boolean {
+    return this.isPaused;
+  }
+
   /**
    * 清理資源
    */
